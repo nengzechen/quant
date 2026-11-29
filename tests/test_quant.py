@@ -1900,6 +1900,27 @@ class TestTrailingStop:
         paper_broker.place_order("000001", "BUY", 1000, 16.0)
         assert paper_broker.get_portfolio().positions["000001"].highest_price == 16.0
 
+    @pytest.mark.parametrize("old_high,expected_high", [
+        (float("nan"), 20.0),
+        (float("inf"), 20.0),
+        (None, 20.0),
+        (0.0, 20.0),
+        (25.0, 25.0),
+    ])
+    def test_valid_quote_restores_invalid_stored_high(
+        self, paper_broker, tmp_account_path, old_high, expected_high,
+    ):
+        paper_broker.place_order("000001", "BUY", 100, 15.0)
+        paper_broker.get_positions()[0].highest_price = old_high
+        paper_broker._save()
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        reloaded.update_position_prices({"000001": 20.0})
+        reloaded.update_position_prices({"000001": 17.0})
+        assert reloaded.get_positions()[0].highest_price == expected_high
+        assert RiskGuard(trailing_stop_pct=0.10).check_stop_loss(reloaded.get_portfolio()) == ["000001"]
+        persisted = PaperBroker(account_path=tmp_account_path)
+        assert persisted.get_positions()[0].highest_price == expected_high
+
 
 # ===================================================================
 # 配置校验测试

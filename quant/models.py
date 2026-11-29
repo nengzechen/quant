@@ -12,6 +12,7 @@
 """
 
 import uuid
+from math import isfinite
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -181,7 +182,11 @@ class Position:
         self.market_value = self.quantity * price
         self.pnl = (price - self.avg_cost) * self.quantity
         self.pnl_pct = (price - self.avg_cost) / self.avg_cost * 100 if self.avg_cost > 0 else 0.0
-        if price > 0 and (self.highest_price is None or price > self.highest_price):
+        if isfinite(price) and price > 0 and (
+            self.highest_price is None
+            or not isfinite(self.highest_price)
+            or price > self.highest_price
+        ):
             self.highest_price = price
 
 
