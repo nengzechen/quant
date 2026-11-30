@@ -2057,6 +2057,28 @@ class TestFutuRiskState:
         assert pos.highest_price == 11.0
         assert RiskGuard(trailing_stop_pct=0.05).effective_stop_price(pos) == pytest.approx(10.45)
 
+    @pytest.mark.parametrize("old_high", [float("nan"), float("inf")])
+    def test_invalid_futu_high_recovers_on_valid_quote(self, tmp_path, old_high):
+        broker, fb, fake_ft = self._make_broker(tmp_path, [self._row("600519", 11.0)])
+        broker._risk_state["600519"] = {"highest_price": old_high}
+        with patch.object(fb, "ft", fake_ft, create=True):
+            broker.get_positions()
+            broker._rows = [self._row("600519", 10.2)]
+            pos = broker.get_positions()[0]
+        assert pos.highest_price == 11.0
+        assert RiskGuard(trailing_stop_pct=0.05).check_stop_loss(
+            Portfolio(total_capital=10_000, available_cash=0, total_market_value=1020,
+                      total_pnl=0, positions={"600519": pos})
+        ) == ["600519"]
+        assert json.loads((tmp_path / "risk.json").read_text())["600519"]["highest_price"] == 11.0
+
+    @pytest.mark.parametrize("price", [float("inf"), float("nan"), 0.0])
+    def test_invalid_futu_quote_does_not_replace_valid_high(self, tmp_path, price):
+        broker, fb, fake_ft = self._make_broker(tmp_path, [self._row("600519", price)])
+        broker._risk_state["600519"] = {"highest_price": 11.0}
+        with patch.object(fb, "ft", fake_ft, create=True):
+            assert broker.get_positions()[0].highest_price == 11.0
+
     def test_closed_position_state_pruned(self, tmp_path):
         broker, fb, fake_ft = self._make_broker(tmp_path, [self._row("600519", 11.0)])
         with patch.object(fb, "ft", fake_ft, create=True):

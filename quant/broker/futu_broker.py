@@ -384,7 +384,10 @@ class FutuBroker(BaseBroker):
             if entry is None:
                 entry = self._risk_state[code] = {}
                 changed = True
-            if pos.current_price > 0 and pos.current_price > (entry.get('highest_price') or 0):
+            highest = entry.get('highest_price')
+            if math.isfinite(pos.current_price) and pos.current_price > 0 and (
+                highest is None or not math.isfinite(highest) or pos.current_price > highest
+            ):
                 entry['highest_price'] = pos.current_price
                 changed = True
             pos.stop_loss_price = entry.get('stop_loss_price')
