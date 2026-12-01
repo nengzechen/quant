@@ -10,6 +10,27 @@ from fastapi.testclient import TestClient
 from api.v1.endpoints import quant
 
 
+@pytest.mark.parametrize("raw_code,code,symbol", [
+    (" SH600519 ", "600519", "sh600519"),
+    ("600519.SH", "600519", "sh600519"),
+    ("sz000001", "000001", "sz000001"),
+    ("000001.SZ", "000001", "sz000001"),
+    ("BJ920748", "920748", "bj920748"),
+    ("920748.BJ", "920748", "bj920748"),
+])
+def test_quote_normalizes_exchange_decorated_codes(monkeypatch, raw_code, code, symbol):
+    request = Mock(return_value=Mock(text=f'v_{symbol}="1~name~{code}~10.5~0";'))
+    monkeypatch.setattr(requests, "get", request)
+    app = FastAPI()
+    app.include_router(quant.router)
+    with TestClient(app) as client:
+        response = client.get("/quote", params={"code": raw_code})
+
+    assert response.status_code == 200
+    assert response.json() == {"code": code, "name": "name", "price": 10.5}
+    assert request.call_args.args[0] == f"https://qt.gtimg.cn/q={symbol}"
+
+
 @pytest.mark.parametrize("returned_code,price", [
     ("600519", "inf"),
     ("600519", "nan"),

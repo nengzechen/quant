@@ -198,6 +198,9 @@ def get_quote(code: str):
     """获取单只股票的实时价格和名称（供下单表单自动填价用）"""
     try:
         import requests as _req
+        from data_provider.base import normalize_stock_code
+
+        code = normalize_stock_code(code)
         r = _req.get(
             f"https://qt.gtimg.cn/q={_code_to_market(code)}",
             timeout=5,
