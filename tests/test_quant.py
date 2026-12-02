@@ -130,6 +130,18 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    def test_order_status_uses_persisted_record(self, paper_broker, tmp_account_path):
+        filled = paper_broker.place_order("000001", "BUY", 100, 10.0)
+        rejected = paper_broker.place_order("000001", "BUY", 100_000_000, 10.0)
+        # 旧订单必须仍可查询，不受历史列表默认 50 条限制。
+        for _ in range(51):
+            paper_broker.place_order("000001", "SELL", 100_000, 10.0)
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_order_status(filled.record_id) == "FILLED"
+        assert reloaded.get_order_status(rejected.record_id) == "REJECTED"
+        with pytest.raises(KeyError):
+            reloaded.get_order_status("missing-order")
+
     def test_init_creates_account(self, paper_broker, tmp_account_path):
         """初始化后账户文件应存在"""
         assert os.path.exists(tmp_account_path)

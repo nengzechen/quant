@@ -513,9 +513,14 @@ class PaperBroker(BaseBroker):
         """
         查询订单状态。
 
-        模拟盘所有订单立即成交，返回 FILLED。
+        模拟盘以交易记录 ID 查询；不存在的订单抛出 KeyError。
         """
-        return TradeStatus.FILLED.value
+        with open(self.account_path, 'r', encoding='utf-8') as f:
+            records = json.load(f).get('trade_records', [])
+        for record in records:
+            if record.get('record_id') == order_id:
+                return TradeStatus(record['status']).value
+        raise KeyError(f"未找到模拟盘订单: {order_id}")
 
     def get_trade_records(self, limit: int = 50) -> List[TradeRecord]:
         """获取历史交易记录"""
