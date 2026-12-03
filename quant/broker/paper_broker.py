@@ -305,9 +305,9 @@ class PaperBroker(BaseBroker):
         stock_code = _normalize_code(stock_code)
         try:
             trade_action = TradeAction(action.upper())
-        except ValueError:
+        except (AttributeError, ValueError):
             logger.error(f"无效的交易动作: {action}")
-            return TradeRecord.create(
+            record = TradeRecord.create(
                 stock_code=stock_code,
                 action=TradeAction.BUY,
                 quantity=quantity,
@@ -316,6 +316,8 @@ class PaperBroker(BaseBroker):
                 reason="无效的交易动作",
                 status=TradeStatus.REJECTED,
             )
+            self._save_trade_record(record)
+            return record
 
         # 执行层最后一道防线：NaN 价格会让 total_cost > 现金 的比较恒为 False 直接成交，
         # 把 NaN 写进现金并落盘；负数量买入则会凭空增加现金

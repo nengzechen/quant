@@ -130,6 +130,18 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("action", ["HOLD", "", None, 123])
+    def test_invalid_action_is_a_persisted_rejection(self, paper_broker, tmp_account_path, action):
+        before = paper_broker.get_portfolio().to_dict()
+        record = paper_broker.place_order("000001", action, 100, 10.0)
+        assert record.status == TradeStatus.REJECTED
+        assert record.reason == "无效的交易动作"
+        assert paper_broker.get_portfolio().to_dict() == before
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_order_status(record.record_id) == "REJECTED"
+        assert reloaded.get_trade_records()[0].record_id == record.record_id
+        assert reloaded.get_portfolio().to_dict() == before
+
     def test_order_status_uses_persisted_record(self, paper_broker, tmp_account_path):
         filled = paper_broker.place_order("000001", "BUY", 100, 10.0)
         rejected = paper_broker.place_order("000001", "BUY", 100_000_000, 10.0)
