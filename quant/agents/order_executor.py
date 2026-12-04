@@ -94,26 +94,28 @@ class OrderExecutor:
             # 股票名称、止损价和止盈价；被拒单时不能写，否则会覆盖已有持仓的止损/止盈
             try:
                 if record.status in (TradeStatus.FILLED, TradeStatus.PENDING):
+                    stop_loss = float(signal.stop_loss_price) if _is_valid_price(signal.stop_loss_price) else 0.0
+                    take_profit = float(signal.take_profit_price) if _is_valid_price(signal.take_profit_price) else 0.0
                     if hasattr(self.broker, 'update_position_name'):
                         self.broker.update_position_name(signal.stock_code, signal.stock_name)
                     # 加仓时止损价只升不降：新信号止损更低会把老仓位的止损一起
                     # 下移，老仓位多出的风险没经过单笔风险预算
                     if (
-                        signal.stop_loss_price > existing_stop
+                        stop_loss > existing_stop
                         and hasattr(self.broker, 'update_stop_loss')
                     ):
-                        self.broker.update_stop_loss(signal.stock_code, signal.stop_loss_price)
-                    elif existing_stop > 0 and signal.stop_loss_price > 0:
+                        self.broker.update_stop_loss(signal.stock_code, stop_loss)
+                    elif existing_stop > 0 and stop_loss > 0:
                         logger.info(
                             f"加仓保留原止损价: {signal.stock_code} {existing_stop:.2f} "
-                            f"（新信号止损 {signal.stop_loss_price:.2f} 更低）"
+                            f"（新信号止损 {stop_loss:.2f} 更低）"
                         )
                     # 止盈价不高于买入价时成交即触发止盈，视为无效不写入
                     if (
-                        signal.take_profit_price > signal.ideal_buy_price
+                        take_profit > signal.ideal_buy_price
                         and hasattr(self.broker, 'update_take_profit')
                     ):
-                        self.broker.update_take_profit(signal.stock_code, signal.take_profit_price)
+                        self.broker.update_take_profit(signal.stock_code, take_profit)
             except Exception as e:
                 # 订单已成交，不能当作失败返回；但持仓可能没有止损保护，必须显式报出
                 logger.error(f"买入后写入止损/止盈失败，请人工核对: {signal.stock_code} - {e}")

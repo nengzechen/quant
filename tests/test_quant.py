@@ -2391,6 +2391,26 @@ class TestOrderExecutorPendingStop:
             sentiment_score=70, buy_reason="test",
         )
 
+    @pytest.mark.parametrize("field", ["stop_loss_price", "take_profit_price"])
+    @pytest.mark.parametrize("bad_value", [float("inf"), float("nan"), None, "bad"])
+    def test_invalid_risk_target_does_not_block_other_target(self, field, bad_value):
+        from quant.agents.order_executor import OrderExecutor
+        broker = MagicMock()
+        broker.get_positions.return_value = []
+        record = TradeRecord.create(
+            stock_code="600519", action=TradeAction.BUY, quantity=100, price=10.0,
+            commission=0.0, status=TradeStatus.FILLED,
+        )
+        broker.place_order.return_value = record
+        signal = replace(self._signal(), **{field: bad_value})
+        assert OrderExecutor(broker).execute_buy(signal, 100) is record
+        if field == "stop_loss_price":
+            broker.update_stop_loss.assert_not_called()
+            broker.update_take_profit.assert_called_once_with("600519", 12.0)
+        else:
+            broker.update_take_profit.assert_not_called()
+            broker.update_stop_loss.assert_called_once_with("600519", 9.5)
+
     def test_pending_order_writes_stop_loss(self):
         from quant.agents.order_executor import OrderExecutor
         from quant.models import TradeAction, TradeRecord, TradeStatus
