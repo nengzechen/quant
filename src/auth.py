@@ -311,7 +311,8 @@ def verify_session(value: str) -> bool:
     nonce, ts_str, sig = parts[0], parts[1], parts[2]
     payload = f"{nonce}.{ts_str}"
     expected = hmac.new(secret, payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
+    # compare_digest 对非 ASCII 字符串抛出 TypeError，畸形 cookie 应按无效会话处理。
+    if not sig.isascii() or not hmac.compare_digest(sig, expected):
         return False
     try:
         ts = int(ts_str)

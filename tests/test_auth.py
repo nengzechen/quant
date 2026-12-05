@@ -128,6 +128,17 @@ class AuthSessionTestCase(unittest.TestCase):
 
         self._patch_env_and_run(test_fn=run)
 
+    def test_verify_session_rejects_non_ascii_signature(self) -> None:
+        def run():
+            token = auth.create_session()
+            payload, signature = token.rsplit(".", 1)
+            for invalid_signature in ("中文", "é" * 64, signature[:-1] + "é"):
+                with self.subTest(signature=invalid_signature):
+                    self.assertFalse(auth.verify_session(f"{payload}.{invalid_signature}"))
+            self.assertTrue(auth.verify_session(token))
+
+        self._patch_env_and_run(test_fn=run)
+
 
 class AuthRateLimitTestCase(unittest.TestCase):
     """Test rate limiting."""
