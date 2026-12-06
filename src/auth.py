@@ -88,12 +88,12 @@ def _load_session_secret() -> Optional[bytes]:
 
     try:
         if secret_path.exists():
-            _session_secret = secret_path.read_bytes()
-            if len(_session_secret) != 32:
-                logger.warning("Invalid .session_secret length, regenerating")
-                _session_secret = None
-            else:
-                return _session_secret
+            existing_secret = secret_path.read_bytes()
+            if len(existing_secret) != 32:
+                logger.error("Invalid .session_secret length; refusing to sign sessions")
+                return None
+            _session_secret = existing_secret
+            return _session_secret
 
         data_dir.mkdir(parents=True, exist_ok=True)
         new_secret = secrets.token_bytes(32)
@@ -102,9 +102,11 @@ def _load_session_secret() -> Optional[bytes]:
                 f.write(new_secret)
             secret_path.chmod(0o600)
         except FileExistsError:
-            _session_secret = secret_path.read_bytes()
-        else:
-            _session_secret = new_secret
+            new_secret = secret_path.read_bytes()
+        if len(new_secret) != 32:
+            logger.error("Invalid .session_secret length; refusing to sign sessions")
+            return None
+        _session_secret = new_secret
         return _session_secret
     except OSError as e:
         logger.error("Failed to create or read .session_secret: %s", e)

@@ -103,6 +103,25 @@ class AuthSessionTestCase(unittest.TestCase):
 
         self._patch_env_and_run(test_fn=run)
 
+    def test_invalid_secret_is_not_used_or_cached(self) -> None:
+        secret_path = self.data_dir / ".session_secret"
+        for size in (0, 1, 31, 33):
+            with self.subTest(size=size):
+                _reset_auth_globals()
+                original = b"x" * size
+                secret_path.write_bytes(original)
+
+                def run():
+                    self.assertEqual(auth.create_session(), "")
+                    self.assertFalse(auth.verify_session("nonce.123.signature"))
+                    self.assertIsNone(auth._session_secret)
+
+                self._patch_env_and_run(test_fn=run)
+                self.assertEqual(secret_path.read_bytes(), original)
+        # 修复密钥文件后可直接重新加载，无需重启进程。
+        secret_path.write_bytes(b"x" * 32)
+        self._patch_env_and_run(test_fn=lambda: self.assertTrue(auth.verify_session(auth.create_session())))
+
     def test_verify_session_valid_token(self) -> None:
         def run():
             tok = auth.create_session()
