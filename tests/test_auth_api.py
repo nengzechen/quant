@@ -19,6 +19,27 @@ except ModuleNotFoundError:
 import src.auth as auth
 from api.app import create_app
 from src.config import Config
+from starlette.requests import Request
+from api.v1.endpoints.auth import _cookie_params
+
+
+class AuthCookieParamsTestCase(unittest.TestCase):
+    def test_secure_cookie_uses_direct_or_trusted_https(self):
+        cases = [
+            ("https", "true", None, True),
+            ("https", "true", "http", True),
+            ("http", "true", "https", True),
+            ("http", "false", "https", False),
+            ("http", "true", None, False),
+            ("https", "false", None, True),
+        ]
+        for scheme, trust, forwarded, expected in cases:
+            with self.subTest(scheme=scheme, trust=trust, forwarded=forwarded):
+                headers = [] if forwarded is None else [(b"x-forwarded-proto", forwarded.encode())]
+                request = Request({"type": "http", "scheme": scheme, "headers": headers,
+                                   "server": ("localhost", 443), "path": "/"})
+                with patch.dict(os.environ, {"TRUST_X_FORWARDED_FOR": trust}):
+                    self.assertEqual(_cookie_params(request)["secure"], expected)
 
 
 def _reset_auth_globals() -> None:

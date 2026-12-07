@@ -53,13 +53,10 @@ class ChangePasswordRequest(BaseModel):
 
 def _cookie_params(request: Request) -> dict:
     """Build cookie params including Secure based on request."""
-    secure = False
+    secure = request.url.scheme == "https"
     if os.getenv("TRUST_X_FORWARDED_FOR", "false").lower() == "true":
         proto = request.headers.get("X-Forwarded-Proto", "").lower()
-        secure = proto == "https"
-    else:
-        # Check URL scheme when not behind proxy
-        secure = request.url.scheme == "https"
+        secure = secure or proto == "https"
 
     try:
         max_age_hours = int(os.getenv("ADMIN_SESSION_MAX_AGE_HOURS", str(SESSION_MAX_AGE_HOURS_DEFAULT)))
