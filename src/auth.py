@@ -17,6 +17,7 @@ import os
 import secrets
 import sys
 import time
+import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -228,11 +229,15 @@ def set_initial_password(password: str) -> Optional[str]:
     content = f"{salt_b64}:{hash_b64}"
 
     try:
-        tmp_path = cred_path.with_suffix(".tmp")
-        tmp_path.write_text(content)
-        tmp_path.chmod(0o600)
-        tmp_path.rename(cred_path)
+        # 独立临时文件先写完整，再以排他方式发布，避免并发初始化覆盖已有密码。
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=data_dir, prefix=".admin-setup-") as tmp:
+            tmp.write(content)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.link(tmp.name, cred_path)
         return None
+    except FileExistsError:
+        return "密码已设置，请使用登录或修改密码"
     except OSError as e:
         logger.error("Failed to write credential file: %s", e)
         return "密码保存失败"

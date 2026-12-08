@@ -7,6 +7,7 @@ import secrets
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -211,6 +212,23 @@ class AuthSetPasswordTestCase(unittest.TestCase):
         def run():
             self.assertIsNotNone(auth.set_initial_password(""))
             self.assertIsNotNone(auth.set_initial_password("12345"))
+
+        self._run_with_patch(run)
+
+    def test_concurrent_initial_password_does_not_overwrite_winner(self) -> None:
+        def run():
+            passwords = ["first-password", "second-password"]
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(auth.set_initial_password, passwords))
+            self.assertEqual(results.count(None), 1)
+            winner = passwords[results.index(None)]
+            self.assertTrue(auth.verify_password(winner))
+            path = auth._get_credential_path()
+            original = path.read_bytes()
+            self.assertIsNotNone(auth.set_initial_password("replacement-password"))
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(list(self.data_dir.glob(".admin-setup-*")), [])
 
         self._run_with_patch(run)
 
