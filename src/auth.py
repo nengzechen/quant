@@ -307,6 +307,17 @@ def create_session() -> str:
     return f"{payload}.{sig}"
 
 
+def get_session_max_age_seconds() -> int:
+    """Return a positive session lifetime shared by cookies and verification."""
+    try:
+        hours = int(os.getenv("ADMIN_SESSION_MAX_AGE_HOURS", str(SESSION_MAX_AGE_HOURS_DEFAULT)))
+    except ValueError:
+        hours = SESSION_MAX_AGE_HOURS_DEFAULT
+    if hours <= 0:
+        hours = SESSION_MAX_AGE_HOURS_DEFAULT
+    return hours * 3600
+
+
 def verify_session(value: str) -> bool:
     """Verify session cookie and check expiry."""
     secret = _get_session_secret()
@@ -325,11 +336,7 @@ def verify_session(value: str) -> bool:
         ts = int(ts_str)
     except ValueError:
         return False
-    try:
-        max_age_hours = int(os.getenv("ADMIN_SESSION_MAX_AGE_HOURS", str(SESSION_MAX_AGE_HOURS_DEFAULT)))
-    except ValueError:
-        max_age_hours = SESSION_MAX_AGE_HOURS_DEFAULT
-    if time.time() - ts > max_age_hours * 3600:
+    if time.time() - ts > get_session_max_age_seconds():
         return False
     return True
 

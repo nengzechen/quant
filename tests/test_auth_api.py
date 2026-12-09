@@ -24,6 +24,21 @@ from api.v1.endpoints.auth import _cookie_params
 
 
 class AuthCookieParamsTestCase(unittest.TestCase):
+    def test_session_lifetime_matches_cookie_and_verification(self):
+        request = Request({"type": "http", "scheme": "https", "headers": [],
+                           "server": ("localhost", 443), "path": "/"})
+        for configured, hours in (("0", 24), ("-1", 24), ("bad", 24), ("", 24), ("2", 2)):
+            with self.subTest(configured=configured):
+                with patch.dict(os.environ, {"ADMIN_SESSION_MAX_AGE_HOURS": configured}), \
+                        patch.object(auth, "_get_session_secret", return_value=b"x" * 32):
+                    self.assertEqual(_cookie_params(request)["max_age"], hours * 3600)
+                    with patch.object(auth.time, "time", return_value=1000):
+                        token = auth.create_session()
+                    with patch.object(auth.time, "time", return_value=1001):
+                        self.assertTrue(auth.verify_session(token))
+                    with patch.object(auth.time, "time", return_value=1001 + hours * 3600):
+                        self.assertFalse(auth.verify_session(token))
+
     def test_secure_cookie_uses_direct_or_trusted_https(self):
         cases = [
             ("https", "true", None, True),
