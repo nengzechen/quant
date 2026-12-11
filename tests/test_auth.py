@@ -215,6 +215,26 @@ class AuthSetPasswordTestCase(unittest.TestCase):
 
         self._run_with_patch(run)
 
+    def test_corrupt_credentials_clear_cached_password(self) -> None:
+        def run():
+            self.assertIsNone(auth.set_initial_password("password123"))
+            path = auth._get_credential_path()
+            valid_content = path.read_bytes()
+            for corrupt_content in (b"not-a-hash", b"invalid:invalid", b"\xff\xfe"):
+                with self.subTest(content=corrupt_content):
+                    path.write_bytes(valid_content)
+                    self.assertTrue(auth.verify_password("password123"))
+                    path.write_bytes(corrupt_content)
+                    self.assertFalse(auth.is_password_set())
+                    self.assertFalse(auth.verify_password("password123"))
+                    self.assertIsNone(auth._password_hash_salt)
+                    self.assertIsNone(auth._password_hash_stored)
+                    self.assertEqual(path.read_bytes(), corrupt_content)
+            path.write_bytes(valid_content)
+            self.assertTrue(auth.verify_password("password123"))
+
+        self._run_with_patch(run)
+
     def test_concurrent_initial_password_does_not_overwrite_winner(self) -> None:
         def run():
             passwords = ["first-password", "second-password"]

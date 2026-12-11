@@ -157,11 +157,15 @@ def _load_credential_from_file() -> bool:
         raw = path.read_text().strip()
         parsed = _parse_password_hash(raw)
         if parsed is None:
+            _password_hash_salt = None
+            _password_hash_stored = None
             logger.warning("Invalid .admin_password_hash format, ignoring")
             return False
         _password_hash_salt, _password_hash_stored = parsed
         return True
-    except OSError as e:
+    except (OSError, UnicodeError) as e:
+        _password_hash_salt = None
+        _password_hash_stored = None
         logger.error("Failed to read credential file: %s", e)
         return False
 
