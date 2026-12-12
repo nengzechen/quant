@@ -215,6 +215,34 @@ class AuthSetPasswordTestCase(unittest.TestCase):
 
         self._run_with_patch(run)
 
+    def test_failed_password_updates_preserve_credentials_and_clean_temporary_files(self):
+        def run():
+            self.assertIsNone(auth.set_initial_password("original-password"))
+            original = auth._get_credential_path().read_bytes()
+            for update in (
+                lambda: auth.change_password("original-password", "new-password"),
+                lambda: auth.overwrite_password("new-password"),
+            ):
+                with patch.object(auth.os, "replace", side_effect=OSError("disk error")):
+                    self.assertIsNotNone(update())
+                self.assertEqual(auth._get_credential_path().read_bytes(), original)
+                self.assertTrue(auth.verify_password("original-password"))
+                self.assertEqual(list(self.data_dir.glob(".admin-update-*")), [])
+
+        self._run_with_patch(run)
+
+    def test_concurrent_password_resets_use_independent_temporary_files(self):
+        def run():
+            self.assertIsNone(auth.set_initial_password("original-password"))
+            passwords = ["reset-password-one", "reset-password-two"]
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                self.assertEqual(list(pool.map(auth.overwrite_password, passwords)), [None, None])
+            self.assertEqual(sum(auth.verify_password(password) for password in passwords), 1)
+            self.assertEqual(auth._get_credential_path().stat().st_mode & 0o777, 0o600)
+            self.assertEqual(list(self.data_dir.glob(".admin-update-*")), [])
+
+        self._run_with_patch(run)
+
     def test_corrupt_credentials_clear_cached_password(self) -> None:
         def run():
             self.assertIsNone(auth.set_initial_password("password123"))

@@ -256,6 +256,21 @@ def verify_password(password: str) -> bool:
     return _verify_password_hash(password, _password_hash_salt, _password_hash_stored)
 
 
+def _replace_credentials(cred_path: Path, content: str) -> None:
+    """Publish complete credentials from a private, unique temporary file."""
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=cred_path.parent, prefix=".admin-update-", delete=False,
+    ) as tmp:
+        tmp_path = Path(tmp.name)
+        try:
+            tmp.write(content)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.replace(tmp_path, cred_path)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
+
 def change_password(current: str, new: str) -> Optional[str]:
     """
     Change password. Verifies current, writes new hash. Returns error message or None on success.
@@ -287,10 +302,7 @@ def change_password(current: str, new: str) -> Optional[str]:
     content = f"{salt_b64}:{hash_b64}"
 
     try:
-        tmp_path = cred_path.with_suffix(".tmp")
-        tmp_path.write_text(content)
-        tmp_path.chmod(0o600)
-        tmp_path.rename(cred_path)
+        _replace_credentials(cred_path, content)
         # Reload into memory so subsequent verify_password uses new hash
         _load_credential_from_file()
         return None
@@ -420,10 +432,7 @@ def overwrite_password(new_password: str) -> Optional[str]:
     content = f"{salt_b64}:{hash_b64}"
 
     try:
-        tmp_path = cred_path.with_suffix(".tmp")
-        tmp_path.write_text(content)
-        tmp_path.chmod(0o600)
-        tmp_path.rename(cred_path)
+        _replace_credentials(cred_path, content)
         _load_credential_from_file()
         return None
     except OSError as e:
