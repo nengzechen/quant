@@ -549,19 +549,24 @@ class PaperBroker(BaseBroker):
         Args:
             initial_capital: 新的初始资金（None 则使用初始化时的值）
         """
-        if initial_capital is not None:
-            self.initial_capital = initial_capital
-        self._portfolio = self._init_account()
-        # 清空交易记录
-        try:
-            data = {
-                'portfolio': self._portfolio.to_dict(),
-                'trade_records': [],
-                'last_updated': datetime.now().isoformat(),
-            }
-            self._write_json(data)
-        except Exception as e:
-            logger.error(f"重置账户失败: {e}")
+        capital = self.initial_capital if initial_capital is None else initial_capital
+        portfolio = Portfolio(
+            total_capital=capital,
+            available_cash=capital,
+            total_market_value=0.0,
+            total_pnl=0.0,
+            positions={},
+            max_positions=self.max_positions,
+            risk_per_trade_pct=self.risk_per_trade_pct,
+        )
+        # 账户与交易历史一次性落盘，成功后再切换内存状态。
+        self._write_json({
+            'portfolio': portfolio.to_dict(),
+            'trade_records': [],
+            'last_updated': datetime.now().isoformat(),
+        })
+        self.initial_capital = capital
+        self._portfolio = portfolio
         logger.info(f"模拟账户已重置，初始资金: {self.initial_capital:.2f}")
 
     def update_position_name(self, stock_code: str, stock_name: str) -> None:

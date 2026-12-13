@@ -379,6 +379,30 @@ class TestPaperBroker:
         assert portfolio.available_cash == 500_000
         assert len(portfolio.positions) == 0
 
+    def test_reset_write_failure_preserves_account(self, paper_broker, tmp_account_path):
+        paper_broker.place_order("000001", "BUY", 100, 10.0)
+        before = paper_broker.get_portfolio().to_dict()
+        with open(tmp_account_path, "rb") as account:
+            original = account.read()
+        with patch("quant.broker.paper_broker.os.replace", side_effect=OSError("disk error")):
+            with pytest.raises(OSError):
+                paper_broker.reset(initial_capital=500_000)
+        assert paper_broker.initial_capital == 1_000_000
+        assert paper_broker.get_portfolio().to_dict() == before
+        with open(tmp_account_path, "rb") as account:
+            assert account.read() == original
+        assert PaperBroker(account_path=tmp_account_path).get_portfolio().to_dict() == before
+
+    def test_reset_publishes_account_and_empty_history_together(self, paper_broker, tmp_account_path):
+        paper_broker.place_order("000001", "BUY", 100, 10.0)
+        with patch.object(paper_broker, "_write_json", wraps=paper_broker._write_json) as write:
+            paper_broker.reset(initial_capital=500_000)
+        assert write.call_count == 1
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_portfolio().available_cash == 500_000
+        assert reloaded.get_positions() == []
+        assert reloaded.get_trade_records() == []
+
     def test_persistence_across_instances(self, tmp_account_path):
         """账户状态应在实例间持久化"""
         # 第一个实例买入
