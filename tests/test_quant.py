@@ -393,6 +393,25 @@ class TestPaperBroker:
             assert account.read() == original
         assert PaperBroker(account_path=tmp_account_path).get_portfolio().to_dict() == before
 
+    @pytest.mark.parametrize("capital", [0, -1, float("nan"), float("inf"), -float("inf"), True, "bad"])
+    def test_invalid_reset_capital_preserves_account(self, paper_broker, tmp_account_path, capital):
+        paper_broker.place_order("000001", "BUY", 100, 10.0)
+        before = paper_broker.get_portfolio().to_dict()
+        with open(tmp_account_path, "rb") as account:
+            original = account.read()
+        with pytest.raises(ValueError, match="初始资金"):
+            paper_broker.reset(initial_capital=capital)
+        assert paper_broker.initial_capital == 1_000_000
+        assert paper_broker.get_portfolio().to_dict() == before
+        with open(tmp_account_path, "rb") as account:
+            assert account.read() == original
+
+    def test_reset_normalizes_numeric_capital(self, paper_broker, tmp_account_path):
+        paper_broker.reset(initial_capital="500000")
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_portfolio().available_cash == 500_000.0
+        assert paper_broker.initial_capital == 500_000.0
+
     def test_reset_publishes_account_and_empty_history_together(self, paper_broker, tmp_account_path):
         paper_broker.place_order("000001", "BUY", 100, 10.0)
         with patch.object(paper_broker, "_write_json", wraps=paper_broker._write_json) as write:

@@ -550,6 +550,14 @@ class PaperBroker(BaseBroker):
             initial_capital: 新的初始资金（None 则使用初始化时的值）
         """
         capital = self.initial_capital if initial_capital is None else initial_capital
+        if isinstance(capital, bool):
+            raise ValueError("初始资金必须为有限正数")
+        try:
+            capital = float(capital)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("初始资金必须为有限正数") from exc
+        if not math.isfinite(capital) or capital <= 0:
+            raise ValueError("初始资金必须为有限正数")
         portfolio = Portfolio(
             total_capital=capital,
             available_cash=capital,
