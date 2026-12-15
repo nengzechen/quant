@@ -71,7 +71,7 @@ class PaperBroker(BaseBroker):
             account_path = os.path.expanduser("~/.stock_quant/paper_account.json")
 
         self.account_path = Path(account_path)
-        self.initial_capital = initial_capital
+        self.initial_capital = _normalize_initial_capital(initial_capital)
         self.max_positions = max_positions
         self.risk_per_trade_pct = risk_per_trade_pct
         self.t_plus_one = t_plus_one
@@ -549,15 +549,7 @@ class PaperBroker(BaseBroker):
         Args:
             initial_capital: 新的初始资金（None 则使用初始化时的值）
         """
-        capital = self.initial_capital if initial_capital is None else initial_capital
-        if isinstance(capital, bool):
-            raise ValueError("初始资金必须为有限正数")
-        try:
-            capital = float(capital)
-        except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("初始资金必须为有限正数") from exc
-        if not math.isfinite(capital) or capital <= 0:
-            raise ValueError("初始资金必须为有限正数")
+        capital = _normalize_initial_capital(self.initial_capital if initial_capital is None else initial_capital)
         portfolio = Portfolio(
             total_capital=capital,
             available_cash=capital,
@@ -625,6 +617,19 @@ class PaperBroker(BaseBroker):
         if stock_code in self._portfolio.positions:
             self._portfolio.positions[stock_code].take_profit_price = take_profit_price
             self._save()
+
+
+def _normalize_initial_capital(value) -> float:
+    """Validate capital before creating or replacing account data."""
+    if isinstance(value, bool):
+        raise ValueError("初始资金必须为有限正数")
+    try:
+        capital = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("初始资金必须为有限正数") from exc
+    if not math.isfinite(capital) or capital <= 0:
+        raise ValueError("初始资金必须为有限正数")
+    return capital
 
 
 def _invalid_order_reason(quantity, price) -> str:

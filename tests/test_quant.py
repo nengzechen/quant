@@ -130,6 +130,19 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("capital", [0, -1, float("nan"), float("inf"), None, True, "bad"])
+    def test_invalid_initial_capital_does_not_create_account(self, tmp_path, capital):
+        account_path = tmp_path / "new-account" / "account.json"
+        with pytest.raises(ValueError, match="初始资金"):
+            PaperBroker(account_path=str(account_path), initial_capital=capital)
+        assert not account_path.parent.exists()
+
+    def test_numeric_initial_capital_is_persisted_as_number(self, tmp_account_path):
+        broker = PaperBroker(account_path=tmp_account_path, initial_capital="500000")
+        assert broker.get_portfolio().available_cash == 500_000.0
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_portfolio().total_capital == 500_000.0
+
     @pytest.mark.parametrize("action", ["HOLD", "", None, 123])
     def test_invalid_action_is_a_persisted_rejection(self, paper_broker, tmp_account_path, action):
         before = paper_broker.get_portfolio().to_dict()
