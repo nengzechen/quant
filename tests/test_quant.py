@@ -130,6 +130,18 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("content", ['{"portfolio":', '{"portfolio": {}}'])
+    def test_failed_corrupt_account_backup_prevents_reinitialization(self, tmp_account_path, content):
+        with open(tmp_account_path, "w", encoding="utf-8") as account:
+            account.write(content)
+        with patch("quant.broker.paper_broker.os.replace", side_effect=OSError("backup denied")), \
+                patch.object(PaperBroker, "_init_account") as initialize:
+            with pytest.raises(OSError, match="已停止初始化"):
+                PaperBroker(account_path=tmp_account_path)
+            initialize.assert_not_called()
+        with open(tmp_account_path, encoding="utf-8") as account:
+            assert account.read() == content
+
     @pytest.mark.parametrize("capital", [0, -1, float("nan"), float("inf"), None, True, "bad"])
     def test_invalid_initial_capital_does_not_create_account(self, tmp_path, capital):
         account_path = tmp_path / "new-account" / "account.json"

@@ -100,6 +100,8 @@ class PaperBroker(BaseBroker):
                 return portfolio
             except Exception as e:
                 backup = self._backup_corrupt_file()
+                if backup is None:
+                    raise OSError("无法备份损坏的模拟账户文件，已停止初始化以保留原数据") from e
                 logger.error(f"加载模拟账户失败，将重新初始化: {e}（原文件备份: {backup}）")
 
         return self._init_account()
