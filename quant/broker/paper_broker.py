@@ -114,7 +114,7 @@ class PaperBroker(BaseBroker):
             备份文件路径，备份失败返回 None
         """
         stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        backup = self.account_path.with_name(f"{self.account_path.name}.corrupt-{stamp}")
+        backup = self.account_path.with_name(f"{self.account_path.name}.corrupt-{stamp}-{uuid.uuid4().hex}")
         try:
             os.replace(self.account_path, backup)
             return backup

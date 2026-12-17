@@ -472,6 +472,21 @@ class TestPaperBroker:
         assert len(backups) == 1
         assert backups[0].read_text(encoding='utf-8') == '{"portfolio": {"total_cap'
 
+    def test_repeated_corrupt_backups_preserve_both_files(self, tmp_path):
+        from datetime import datetime
+
+        account_path = tmp_path / "account.json"
+        originals = ['{"portfolio": first', '{"portfolio": second']
+        with patch("quant.broker.paper_broker.datetime") as clock:
+            clock.now.return_value = datetime(2026, 12, 17, 9, 0, 0)
+            for content in originals:
+                account_path.write_text(content, encoding="utf-8")
+                broker = PaperBroker(account_path=str(account_path))
+                assert broker.get_positions() == []
+        backups = list(tmp_path.glob("account.json.corrupt-*"))
+        assert len(backups) == 2
+        assert sorted(path.read_text(encoding="utf-8") for path in backups) == sorted(originals)
+
     def test_save_is_atomic_on_write_failure(self, paper_broker, tmp_account_path, monkeypatch):
         """写入中途失败时原账户文件应保持完整，且不残留临时文件"""
         from pathlib import Path
