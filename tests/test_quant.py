@@ -130,6 +130,23 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("error", [PermissionError("read denied"), OSError("I/O error")])
+    def test_account_read_error_does_not_reset_healthy_account(self, paper_broker, tmp_account_path, error):
+        paper_broker.place_order("000001", "BUY", 100, 10.0)
+        before = paper_broker.get_portfolio().to_dict()
+        with open(tmp_account_path, "rb") as account:
+            original = account.read()
+        with patch("builtins.open", side_effect=error), \
+                patch.object(PaperBroker, "_backup_corrupt_file") as backup, \
+                patch.object(PaperBroker, "_init_account") as initialize:
+            with pytest.raises(OSError):
+                PaperBroker(account_path=tmp_account_path)
+            backup.assert_not_called()
+            initialize.assert_not_called()
+        with open(tmp_account_path, "rb") as account:
+            assert account.read() == original
+        assert PaperBroker(account_path=tmp_account_path).get_portfolio().to_dict() == before
+
     @pytest.mark.parametrize("content", ['{"portfolio":', '{"portfolio": {}}'])
     def test_failed_corrupt_account_backup_prevents_reinitialization(self, tmp_account_path, content):
         with open(tmp_account_path, "w", encoding="utf-8") as account:

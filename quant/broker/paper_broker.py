@@ -98,6 +98,10 @@ class PaperBroker(BaseBroker):
                     f"可用现金={portfolio.available_cash:.2f}"
                 )
                 return portfolio
+            except OSError:
+                # 权限 / I/O 故障不代表文件内容损坏，不能据此重建账户。
+                logger.exception("读取模拟账户失败，已停止初始化: %s", self.account_path)
+                raise
             except Exception as e:
                 backup = self._backup_corrupt_file()
                 if backup is None:
