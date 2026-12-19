@@ -208,8 +208,12 @@ class PaperBroker(BaseBroker):
             max_positions=self.max_positions,
             risk_per_trade_pct=self.risk_per_trade_pct,
         )
+        self._write_json({
+            'portfolio': portfolio.to_dict(),
+            'trade_records': [],
+            'last_updated': datetime.now().isoformat(),
+        })
         logger.info(f"模拟账户初始化完成，初始资金: {self.initial_capital:.2f}")
-        self._save(portfolio)
         return portfolio
 
     def _save(self, portfolio: Optional[Portfolio] = None) -> None:

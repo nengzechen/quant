@@ -130,6 +130,36 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    def test_initial_account_write_failure_is_reported(self, tmp_path):
+        account_path = tmp_path / "account.json"
+        with patch("quant.broker.paper_broker.os.replace", side_effect=OSError("disk full")):
+            with pytest.raises(OSError, match="disk full"):
+                PaperBroker(account_path=str(account_path))
+        assert not account_path.exists()
+        assert list(tmp_path.glob(".account.json.*.tmp")) == []
+        broker = PaperBroker(account_path=str(account_path))
+        assert broker.get_portfolio().available_cash == 1_000_000
+        assert PaperBroker(account_path=str(account_path)).get_trade_records() == []
+
+    def test_corrupt_recovery_write_failure_keeps_backup(self, tmp_path):
+        account_path = tmp_path / "account.json"
+        original = '{"portfolio": damaged'
+        account_path.write_text(original, encoding="utf-8")
+        replace_file = os.replace
+
+        def fail_account_publish(source, target):
+            if str(target) == str(account_path):
+                raise OSError("publish failed")
+            return replace_file(source, target)
+
+        with patch("quant.broker.paper_broker.os.replace", side_effect=fail_account_publish):
+            with pytest.raises(OSError, match="publish failed"):
+                PaperBroker(account_path=str(account_path))
+        backups = list(tmp_path.glob("account.json.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text(encoding="utf-8") == original
+        assert not account_path.exists()
+
     @pytest.mark.parametrize("error", [PermissionError("read denied"), OSError("I/O error")])
     def test_account_read_error_does_not_reset_healthy_account(self, paper_broker, tmp_account_path, error):
         paper_broker.place_order("000001", "BUY", 100, 10.0)
