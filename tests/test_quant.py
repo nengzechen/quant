@@ -130,6 +130,26 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("read_error", [
+        PermissionError("read denied"),
+        json.JSONDecodeError("invalid account", "", 0),
+    ])
+    def test_save_read_failure_does_not_erase_trade_history(
+        self, paper_broker, tmp_account_path, read_error,
+    ):
+        trade = paper_broker.place_order("000001", "BUY", 100, 10.0)
+        with open(tmp_account_path, "rb") as account:
+            original = account.read()
+        with patch("builtins.open", side_effect=read_error), \
+                patch.object(paper_broker, "_write_json") as write:
+            paper_broker.update_position_prices({"000001": 11.0})
+            write.assert_not_called()
+        with open(tmp_account_path, "rb") as account:
+            assert account.read() == original
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_trade_records()[0].record_id == trade.record_id
+        assert reloaded.get_positions()[0].current_price == 10.0
+
     def test_initial_account_write_failure_is_reported(self, tmp_path):
         account_path = tmp_path / "account.json"
         with patch("quant.broker.paper_broker.os.replace", side_effect=OSError("disk full")):

@@ -224,12 +224,10 @@ class PaperBroker(BaseBroker):
             # 读取现有交易记录（不在 Portfolio 中存储）
             trade_records = []
             if self.account_path.exists():
-                try:
-                    with open(self.account_path, 'r', encoding='utf-8') as f:
-                        existing = json.load(f)
-                        trade_records = existing.get('trade_records', [])
-                except Exception:
-                    pass
+                # 读取失败时停止保存，避免把未知的历史记录当成空列表覆盖。
+                with open(self.account_path, 'r', encoding='utf-8') as f:
+                    existing = json.load(f)
+                    trade_records = existing.get('trade_records', [])
 
             data = {
                 'portfolio': portfolio.to_dict(),
