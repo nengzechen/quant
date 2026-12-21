@@ -471,6 +471,27 @@ class TestPaperBroker:
         assert portfolio.available_cash == 500_000
         assert len(portfolio.positions) == 0
 
+    @pytest.mark.parametrize("bad_value", [float("nan"), float("inf")])
+    @pytest.mark.parametrize("invalid_first", [True, False])
+    def test_legacy_merge_preserves_valid_risk_prices(self, tmp_account_path, bad_value, invalid_first):
+        broker = PaperBroker(account_path=tmp_account_path)
+        broker.place_order("HK00700", "BUY", 100, 400.0)
+        with open(tmp_account_path, encoding="utf-8") as account:
+            data = json.load(account)
+        base = data["portfolio"]["positions"]["HK00700"]
+        valid = dict(base, stop_loss_price=360.0, highest_price=500.0)
+        invalid = dict(base, stop_loss_price=bad_value, highest_price=bad_value)
+        entries = [("HK00700", invalid), ("hk00700", valid)]
+        data["portfolio"]["positions"] = dict(entries if invalid_first else reversed(entries))
+        with open(tmp_account_path, "w", encoding="utf-8") as account:
+            json.dump(data, account)
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        pos = reloaded.get_positions()[0]
+        assert pos.quantity == 200
+        assert pos.stop_loss_price == 360.0
+        assert pos.highest_price == 500.0
+        assert RiskGuard(trailing_stop_pct=0.10).check_stop_loss(reloaded.get_portfolio()) == ["HK00700"]
+
     def test_reset_write_failure_preserves_account(self, paper_broker, tmp_account_path):
         paper_broker.place_order("000001", "BUY", 100, 10.0)
         before = paper_broker.get_portfolio().to_dict()

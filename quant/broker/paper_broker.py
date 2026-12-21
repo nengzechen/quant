@@ -185,8 +185,16 @@ class PaperBroker(BaseBroker):
                     other.avg_cost * other.quantity + pos.avg_cost * pos.quantity
                 ) / total_qty
             other.quantity = total_qty
-            other.stop_loss_price = max(other.stop_loss_price or 0.0, pos.stop_loss_price or 0.0) or None
-            other.highest_price = max(other.highest_price or 0.0, pos.highest_price or 0.0) or None
+            other.stop_loss_price = max(
+                (v for v in (other.stop_loss_price, pos.stop_loss_price)
+                 if v is not None and math.isfinite(v) and v > 0),
+                default=None,
+            )
+            other.highest_price = max(
+                (v for v in (other.highest_price, pos.highest_price)
+                 if v is not None and math.isfinite(v) and v > 0),
+                default=None,
+            )
             if pos.last_buy_date and pos.last_buy_date == other.last_buy_date:
                 other.today_buy_qty += pos.today_buy_qty
             elif pos.last_buy_date and (other.last_buy_date or '') < pos.last_buy_date:
