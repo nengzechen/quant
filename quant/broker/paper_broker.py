@@ -548,7 +548,13 @@ class PaperBroker(BaseBroker):
             with open(self.account_path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             records_data = data.get('trade_records', [])[:limit]
-            return [TradeRecord.from_dict(r) for r in records_data]
+            records = []
+            for row in records_data:
+                try:
+                    records.append(TradeRecord.from_dict(row))
+                except (TypeError, ValueError, KeyError) as e:
+                    logger.warning("跳过无法解析的交易记录: %s", e)
+            return records
         except Exception as e:
             logger.error(f"获取交易记录失败: {e}")
             return []

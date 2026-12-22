@@ -130,6 +130,29 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("corruption", ["invalid_action", "invalid_status", "missing_field", "non_object"])
+    def test_invalid_trade_row_does_not_hide_valid_history(self, tmp_account_path, corruption):
+        broker = PaperBroker(account_path=tmp_account_path)
+        older = broker.place_order("000001", "BUY", 100, 10.0)
+        newer = broker.place_order("000002", "BUY", 100, 20.0)
+        with open(tmp_account_path, encoding="utf-8") as account:
+            data = json.load(account)
+        broken = dict(data["trade_records"][0])
+        if corruption == "invalid_action":
+            broken["action"] = "UNKNOWN"
+        elif corruption == "invalid_status":
+            broken["status"] = "UNKNOWN"
+        elif corruption == "missing_field":
+            del broken["record_id"]
+        else:
+            broken = None
+        data["trade_records"].insert(1, broken)
+        with open(tmp_account_path, "w", encoding="utf-8") as account:
+            json.dump(data, account)
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert [r.record_id for r in reloaded.get_trade_records()] == [newer.record_id, older.record_id]
+        assert [r.record_id for r in reloaded.get_trade_records(limit=1)] == [newer.record_id]
+
     @pytest.mark.parametrize("read_error", [
         PermissionError("read denied"),
         json.JSONDecodeError("invalid account", "", 0),
