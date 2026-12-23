@@ -22,6 +22,7 @@ import logging
 import math
 import os
 import re
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -422,10 +423,14 @@ class FutuBroker(BaseBroker):
     def _save_risk_state(self) -> None:
         try:
             self.risk_state_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.risk_state_path.with_suffix('.tmp')
-            with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(self._risk_state, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, self.risk_state_path)
+            with tempfile.TemporaryDirectory(dir=self.risk_state_path.parent, prefix=".risk-state-") as work:
+                tmp = Path(work) / "state.json"
+                with open(tmp, 'w', encoding='utf-8') as f:
+                    tmp.chmod(0o600)
+                    json.dump(self._risk_state, f, ensure_ascii=False, indent=2)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self.risk_state_path)
         except Exception as e:
             logger.error(f"保存富途止损状态失败: {e}")
 

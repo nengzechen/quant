@@ -2227,6 +2227,28 @@ class TestQuantConfig:
 class TestFutuRiskState:
     """富途持仓的止损 / 止盈 / 最高价保存在本地状态文件并合并回持仓"""
 
+    @pytest.mark.parametrize("operation", ["json.dump", "os.replace"])
+    def test_risk_state_write_failure_preserves_file_and_cleans_temporary_data(self, tmp_path, operation):
+        broker, _, _ = self._make_broker(tmp_path, [])
+        broker.update_stop_loss("600519", 9.5)
+        path = tmp_path / "risk.json"
+        before = path.read_bytes()
+        with patch(f"quant.broker.futu_broker.{operation}", side_effect=OSError("disk error")):
+            broker.update_take_profit("600519", 12.0)
+        assert path.read_bytes() == before
+        assert list(tmp_path.glob(".risk-state-*")) == []
+
+    def test_risk_state_write_uses_private_independent_temporary_files(self, tmp_path):
+        broker, _, _ = self._make_broker(tmp_path, [])
+        sentinel = tmp_path / "risk.tmp"
+        sentinel.write_text("another operation", encoding="utf-8")
+        broker.update_stop_loss("600519", 9.5)
+        path = tmp_path / "risk.json"
+        assert json.loads(path.read_text())["600519"]["stop_loss_price"] == 9.5
+        assert sentinel.read_text() == "another operation"
+        assert path.stat().st_mode & 0o777 == 0o600
+        assert list(tmp_path.glob(".risk-state-*")) == []
+
     @staticmethod
     def _make_broker(tmp_path, rows):
         import pandas as pd
