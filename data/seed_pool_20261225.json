@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-25",
+  "created_at": "2026-12-25 12:44:43",
+  "count": 6,
+  "entries": [
+    {
+      "code": "002723",
+      "name": "小崧股份",
+      "model": "BottomSwing",
+      "phase1_score": 5,
+      "max_score": 13,
+      "passed_dims": [
+        "均线多头排列",
+        "KDJ金叉(J>0)",
+        "底分型确认",
+        "DMI手拉手",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "日线MACD底背离",
+        "CYS<-15且上行",
+        "形态支撑",
+        "MACD金叉>MA20"
+      ],
+      "dim_details": {
+        "均线多头排列": "MA5=8.02 MA10=7.75 MA20=7.03 MA60=6.77",
+        "KDJ金叉(J>0)": "K=81.6 D=86.1 J=72.6，近期金叉，J>0",
+        "底分型确认": "近期出现底分型",
+        "DMI手拉手": "PDI=35.4 MDI=2.0 ADX=79.2，手拉手↑",
+        "量比>1": "量比=1.12（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 12:00:01",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    },
+    {
+      "code": "001211",
+      "name": "双枪科技",
+      "model": "BottomSwing",
+      "phase1_score": 5,
+      "max_score": 13,
+      "passed_dims": [
+        "均线多头排列",
+        "KDJ金叉(J>0)",
+        "底分型确认",
+        "DMI手拉手",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "日线MACD底背离",
+        "CYS<-15且上行",
+        "形态支撑",
+        "MACD金叉>MA20"
+      ],
+      "dim_details": {
+        "均线多头排列": "MA5=28.72 MA10=28.25 MA20=27.52 MA60=27.42",
+        "KDJ金叉(J>0)": "K=74.6 D=66.6 J=90.4，近期金叉，J>0",
+        "底分型确认": "近期出现底分型",
+        "DMI手拉手": "PDI=35.8 MDI=9.3 ADX=28.9，手拉手↑",
+        "量比>1": "量比=1.12（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 11:51:08",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    },
+    {
+      "code": "001282",
+      "name": "三联锻造",
+      "model": "BottomSwing",
+      "phase1_score": 5,
+      "max_score": 13,
+      "passed_dims": [
+        "均线多头排列",
+        "KDJ金叉(J>0)",
+        "底分型确认",
+        "DMI手拉手",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "日线MACD底背离",
+        "CYS<-15且上行",
+        "形态支撑",
+        "MACD金叉>MA20"
+      ],
+      "dim_details": {
+        "均线多头排列": "MA5=17.64 MA10=17.24 MA20=16.49 MA60=16.31",
+        "KDJ金叉(J>0)": "K=83.7 D=83.4 J=84.3，近期金叉，J>0",
+        "底分型确认": "近期出现底分型",
+        "DMI手拉手": "PDI=30.8 MDI=11.4 ADX=28.2，手拉手↑",
+        "量比>1": "量比=1.31（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 11:51:33",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    },
+    {
+      "code": "002222",
+      "name": "福晶科技",
+      "model": "LimitUpHunter",
+      "phase1_score": 2,
+      "max_score": 4,
+      "passed_dims": [
+        "九五之尊",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "高开2%-5%",
+        "量能阶梯放大"
+      ],
+      "dim_details": {
+        "九五之尊": "价格高于MA5(54.20)/MA9(54.48)，近3根均为阳线",
+        "量比>1": "量比=1.10（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 11:54:43",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    },
+    {
+      "code": "000506",
+      "name": "招金黄金",
+      "model": "LimitUpHunter",
+      "phase1_score": 2,
+      "max_score": 4,
+      "passed_dims": [
+        "九五之尊",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "高开2%-5%",
+        "量能阶梯放大"
+      ],
+      "dim_details": {
+        "九五之尊": "价格高于MA5(14.14)/MA9(14.21)，近3根均为阳线",
+        "量比>1": "量比=1.70（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 11:48:26",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    },
+    {
+      "code": "001296",
+      "name": "长江材料",
+      "model": "LimitUpHunter",
+      "phase1_score": 2,
+      "max_score": 4,
+      "passed_dims": [
+        "九五之尊",
+        "量比>1"
+      ],
+      "failed_dims": [
+        "高开2%-5%",
+        "量能阶梯放大"
+      ],
+      "dim_details": {
+        "九五之尊": "价格高于MA5(17.87)/MA9(17.45)，近3根均为阳线",
+        "量比>1": "量比=4.07（阈值>1.0）"
+      },
+      "created_at": "2026-12-25 11:51:46",
+      "phase2_triggered": false,
+      "phase2_trigger_time": "",
+      "phase2_reason": ""
+    }
+  ]
+}
