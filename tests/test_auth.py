@@ -40,6 +40,20 @@ class AuthValidationTestCase(unittest.TestCase):
         self.assertIsNone(auth._validate_password("123456"))
         self.assertIsNone(auth._validate_password("password123"))
 
+    def test_auth_toggle_uses_selected_env_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_path = Path(directory) / "custom.env"
+            for setting, expected in (("true", True), ("1", True), ("yes", True), ("false", False), ("", False)):
+                with self.subTest(setting=setting):
+                    env_path.write_text(f"ADMIN_AUTH_ENABLED={setting}\n", encoding="utf-8")
+                    _reset_auth_globals()
+                    with patch.dict(os.environ, {"ENV_FILE": str(env_path), "ADMIN_AUTH_ENABLED": "false"}):
+                        self.assertEqual(auth.is_auth_enabled(), expected)
+            env_path.unlink()
+            _reset_auth_globals()
+            with patch.dict(os.environ, {"ENV_FILE": str(env_path)}):
+                self.assertFalse(auth.is_auth_enabled())
+
 
 class AuthPasswordHashTestCase(unittest.TestCase):
     """Test password hashing and verification."""
