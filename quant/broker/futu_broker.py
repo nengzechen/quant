@@ -414,6 +414,9 @@ class FutuBroker(BaseBroker):
             # 旧状态文件的港股键是 '00700'，合并到规范键，否则止损对不上持仓、次日被清理
             state = {}
             for code, entry in data.items():
+                if not isinstance(entry, dict):
+                    logger.warning("跳过格式无效的富途止损状态: %s", code)
+                    continue
                 state.setdefault(_normalize_code(code), {}).update(entry)
             return state
         except Exception as e:

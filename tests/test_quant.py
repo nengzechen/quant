@@ -2227,6 +2227,26 @@ class TestQuantConfig:
 class TestFutuRiskState:
     """富途持仓的止损 / 止盈 / 最高价保存在本地状态文件并合并回持仓"""
 
+    @pytest.mark.parametrize("broken", [None, [], "bad", 42])
+    def test_malformed_risk_entry_does_not_discard_other_stops(self, tmp_path, broken):
+        state = {
+            "000001": broken,
+            "600519": {"stop_loss_price": 9.5, "take_profit_price": 12.0, "highest_price": 14.0},
+        }
+        (tmp_path / "risk.json").write_text(json.dumps(state), encoding="utf-8")
+        broker, fb, fake_ft = self._make_broker(tmp_path, [self._row("600519", 9.0)])
+        assert "000001" not in broker._risk_state
+        with patch.object(fb, "ft", fake_ft, create=True):
+            positions = broker.get_positions()
+        assert len(positions) == 1
+        pos = positions[0]
+        assert pos.stop_loss_price == 9.5
+        assert pos.take_profit_price == 12.0
+        assert pos.highest_price == 14.0
+        portfolio = Portfolio(total_capital=10_000, available_cash=0, total_market_value=900,
+                              total_pnl=0, positions={pos.stock_code: pos})
+        assert RiskGuard().check_stop_loss(portfolio) == ["600519"]
+
     @pytest.mark.parametrize("operation", ["json.dump", "os.replace"])
     def test_risk_state_write_failure_preserves_file_and_cleans_temporary_data(self, tmp_path, operation):
         broker, _, _ = self._make_broker(tmp_path, [])
