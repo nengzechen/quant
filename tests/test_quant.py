@@ -2227,6 +2227,19 @@ class TestQuantConfig:
 class TestFutuRiskState:
     """富途持仓的止损 / 止盈 / 最高价保存在本地状态文件并合并回持仓"""
 
+    @pytest.mark.parametrize("bad_high", ["bad", None, float("nan"), float("inf")])
+    def test_invalid_stored_high_does_not_hide_futu_positions(self, tmp_path, bad_high):
+        (tmp_path / "risk.json").write_text(json.dumps({
+            "600519": {"stop_loss_price": "9.5", "take_profit_price": "12.0", "highest_price": bad_high},
+        }), encoding="utf-8")
+        broker, fb, fake_ft = self._make_broker(tmp_path, [self._row("600519", 11.0)])
+        with patch.object(fb, "ft", fake_ft, create=True):
+            positions = broker.get_positions()
+        assert len(positions) == 1
+        assert positions[0].stop_loss_price == 9.5
+        assert positions[0].take_profit_price == 12.0
+        assert positions[0].highest_price == 11.0
+
     @pytest.mark.parametrize("broken", [None, [], "bad", 42])
     def test_malformed_risk_entry_does_not_discard_other_stops(self, tmp_path, broken):
         state = {

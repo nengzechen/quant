@@ -417,6 +417,19 @@ class FutuBroker(BaseBroker):
                 if not isinstance(entry, dict):
                     logger.warning("跳过格式无效的富途止损状态: %s", code)
                     continue
+                entry = dict(entry)
+                for field in ("stop_loss_price", "take_profit_price", "highest_price"):
+                    if field not in entry:
+                        continue
+                    try:
+                        value = float(entry[field])
+                    except (TypeError, ValueError, OverflowError):
+                        entry.pop(field)
+                        continue
+                    if math.isfinite(value) and value > 0:
+                        entry[field] = value
+                    else:
+                        entry.pop(field)
                 state.setdefault(_normalize_code(code), {}).update(entry)
             return state
         except Exception as e:
