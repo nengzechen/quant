@@ -130,6 +130,22 @@ def sell_signal():
 class TestPaperBroker:
     """模拟盘 Broker 测试"""
 
+    @pytest.mark.parametrize("bad_row", [None, [], "bad", 42])
+    def test_order_status_skips_unrelated_non_object_history(self, tmp_account_path, bad_row):
+        broker = PaperBroker(account_path=tmp_account_path)
+        filled = broker.place_order("000001", "BUY", 100, 10.0)
+        rejected = broker.place_order("000001", "BUY", 100_000_000, 10.0)
+        with open(tmp_account_path, encoding="utf-8") as account:
+            data = json.load(account)
+        data["trade_records"].insert(0, bad_row)
+        with open(tmp_account_path, "w", encoding="utf-8") as account:
+            json.dump(data, account)
+        reloaded = PaperBroker(account_path=tmp_account_path)
+        assert reloaded.get_order_status(filled.record_id) == "FILLED"
+        assert reloaded.get_order_status(rejected.record_id) == "REJECTED"
+        with pytest.raises(KeyError):
+            reloaded.get_order_status("missing-order")
+
     @pytest.mark.parametrize("corruption", ["invalid_action", "invalid_status", "missing_field", "non_object"])
     def test_invalid_trade_row_does_not_hide_valid_history(self, tmp_account_path, corruption):
         broker = PaperBroker(account_path=tmp_account_path)

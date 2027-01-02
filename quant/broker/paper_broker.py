@@ -536,7 +536,7 @@ class PaperBroker(BaseBroker):
         with open(self.account_path, 'r', encoding='utf-8') as f:
             records = json.load(f).get('trade_records', [])
         for record in records:
-            if record.get('record_id') == order_id:
+            if isinstance(record, dict) and record.get('record_id') == order_id:
                 return TradeStatus(record['status']).value
         raise KeyError(f"未找到模拟盘订单: {order_id}")
 
